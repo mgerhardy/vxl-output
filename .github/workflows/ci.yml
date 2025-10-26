@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            build_type: Release
+            artifact_path: build/vxl-matrix-tool
+            artifact_name: vxl-matrix-tool-linux
+          - os: windows-latest
+            build_type: Release
+            artifact_path: build/Release/vxl-matrix-tool.exe
+            artifact_name: vxl-matrix-tool-windows-msvc
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show CMake version
+        run: cmake --version
+
+      - name: Set up MSVC environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+
+      - name: Build (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cmake --build build --config ${{ matrix.build_type }} --parallel
+
+      - name: Configure (Windows MSVC)
+        if: runner.os == 'Windows'
+        run: |
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build (Windows MSVC)
+        if: runner.os == 'Windows'
+        run: |
+          cmake --build build --config ${{ matrix.build_type }} -- /m
+
+      - name: List build directory (Linux)
+        if: always() && runner.os == 'Linux'
+        run: |
+          echo "Contents of build/"
+          ls -la build
+          echo "Contents of build/Release (if exists)"
+          if [ -d build/Release ]; then ls -la build/Release; fi
+
+      - name: List build directory (Windows)
+        if: always() && runner.os == 'Windows'
+        run: |
+          echo "Contents of build/"
+          dir build
+          echo "Contents of build\\Release (if exists)"
+          if (Test-Path build\\Release) { dir build\\Release }
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.artifact_path }}
+          if-no-files-found: error

@@ -1,5 +1,7 @@
 # VXL Matrix Tool
 
+[![CI](https://github.com/mgerhardy/vxl-output/actions/workflows/ci.yml/badge.svg)](https://github.com/mgerhardy/vxl-output/actions/workflows/ci.yml)
+
 A command-line tool for extracting and displaying matrix transformation data from Command & Conquer VXL (voxel) and HVA (animation) files.
 
 ## Purpose
